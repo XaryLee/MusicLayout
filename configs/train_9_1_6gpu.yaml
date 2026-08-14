@@ -1,0 +1,62 @@
+model:
+  base_model: "third_party/ACE-Step-1.5/checkpoints/acestep-5Hz-lm-1.7B"
+  max_seq_len: 4096
+  dtype: "bfloat16"
+  parameter_dtype: "float32"
+
+data:
+  training_jsonl: "data/acestep_training_9_1_stage1safe.jsonl"
+
+training:
+  # Fixed paper-training RNG seed; the training entry point applies it to Python and PyTorch.
+  seed: 42
+  checkpoint_dir: "checkpoints/musiclayout"
+  batch_size: 2
+  gradient_accumulation: 4
+  log_every_n_steps: 10
+  warmup_ratio: 0.05
+  restore_best_after_stage: true
+  require_fp32_optimizer_parameters: true
+  fsdp:
+    enabled: true
+    sharding_strategy: "full_shard"
+    mixed_precision: true
+    auto_wrap: true
+    use_orig_params: true
+    limit_all_gathers: true
+    sync_module_states: true
+    replicate_vocab_parameters: true
+  train_think_loss: false
+  train_accuracy: true
+  eval_accuracy: true
+  loss_plan_layout_weight: 1.0
+  loss_plan_boundary_weight: 1.0
+  loss_plan_boundary_tokens: 1
+  stages:
+    - tuning_mode: "stage1"
+      epochs: 10
+      learning_rate: 1.0e-4
+      eval_each_epoch: true
+      eval_split: "dev"
+      eval_task: "plan"
+      early_stopping_patience: 5
+      early_stopping_min_delta: 0.001
+      stage1_train_embeddings: true
+      stage1_train_lm_head: true
+      stage1_mask_old_vocab_rows: true
+      stage1_mask_old_embedding_rows: true
+      stage1_mask_old_lm_head_rows: true
+      stage1_strict_new_vocab_only: true
+      stage1_unfreeze_last_n_layers: 0
+      stage1_train_final_norm: false
+      tasks: ["plan"]
+    - tuning_mode: "stage2"
+      epochs: 100
+      learning_rate: 3.0e-5
+      eval_each_epoch: true
+      eval_split: "dev"
+      eval_tasks: ["plan", "layout2audio"]
+      eval_monitor_task: "layout2audio"
+      early_stopping_patience: 10
+      early_stopping_min_delta: 0.001
+      tasks: ["plan", "layout2audio"]

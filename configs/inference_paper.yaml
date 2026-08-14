@@ -1,0 +1,26 @@
+# Inference settings used for the experiments reported in the paper.
+model:
+  checkpoint: ${MUSICLAYOUT_CHECKPOINT}
+  renderer_config: acestep-v15-turbo
+
+generation:
+  duration_source: layout
+  audio_code_rate_hz: 5
+  plan:
+    temperature: 0.8
+    top_p: 0.95
+    max_new_tokens: 3200
+    max_attempts_per_seed: 3
+    seed_count: 1
+    seed_step: 1
+    require_valid_layout: true
+    constrain_outer_boundaries_only: true
+  audio_codes:
+    temperature: 0.9
+    top_p: 0.95
+
+randomness:
+  base_seed: 8602
+  item_seed_rule: base_seed_plus_zero_based_global_item_index
+  retry_rule: reuse_item_seed_until_a_valid_layout_or_attempt_budget_is_reached
+  audio_code_rule: continue_the_same_seeded_generation_stream_after_plan_acceptance
